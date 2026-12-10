@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import FormBuilder from '@/components/FormBuilder2.vue'
-import { computed, h, reactive } from 'vue'
+import FormBuilder from '@/components/FormBuilder.vue'
+import { h, reactive } from 'vue'
 import { Spin, Rate, Link } from '@arco-design/web-vue'
 
-const formModel = reactive<any>({ sex: 1 })
+const formModel = reactive<Record<string, unknown>>({ sex: 1 })
 const formRules = { name: [{ required: true, message: '请输入姓名' }] }
 const formItems = [
   // 普通input表单项

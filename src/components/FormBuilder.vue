@@ -1,7 +1,7 @@
-<script setup lang="ts">
-import type { Component } from 'vue'
-import { h, useTemplateRef } from 'vue'
+<script setup lang="tsx">
+import { computed } from 'vue'
 import {
+  Form,
   FormItem,
   AutoComplete,
   Cascader,
@@ -24,21 +24,44 @@ import {
   TreeSelect,
   Upload,
 } from '@arco-design/web-vue'
-import type { FormInstance } from '@arco-design/web-vue'
 import { omit } from '@arco-design/web-vue/es/_utils/omit'
 import pick from '@arco-design/web-vue/es/_utils/pick'
 
-type IFormBuilder = {
-  formProps: any
-  formItems: any
-}
-const model = defineModel<any>({ required: true })
-const props = withDefaults(defineProps<IFormBuilder>(), {
-  formProps: {},
-  formItems: [],
-})
-// type 动态组件类型映射表
-const componentMap: Record<string, Component> = {
+/* ---------------- v-model ---------------- */
+const model = defineModel<Record<string, any>>({ required: true })
+
+/* ---------------- props ---------------- */
+const props = withDefaults(
+  defineProps<{
+    formProps?: Record<string, any>
+    formRules?: Record<string, any>
+    formItems?: any[]
+  }>(),
+  {
+    formProps: () => ({}),
+    formRules: () => ({}),
+    formItems: () => [],
+  },
+)
+
+/* ---------------- 常量 ---------------- */
+// <form-item>的Props
+const FORM_ITEM_PROPS = [
+  'field',
+  'label',
+  'tooltip',
+  'help',
+  'extra',
+  'required',
+  'rules',
+  'validateTrigger',
+  'hideLabel',
+]
+const OPERATE_PROPS = ['type', 'hidden', 'itemProps']
+// 不透传给动态组件的字段（插槽相关字段也排除）
+const COMPONENT_PROPS = [...FORM_ITEM_PROPS, ...OPERATE_PROPS, 'itemSlots', 'content', 'slots']
+
+const componentMap: Record<string, any> = {
   autoComplete: AutoComplete,
   cascader: Cascader,
   checkbox: Checkbox,
@@ -60,69 +83,61 @@ const componentMap: Record<string, Component> = {
   treeSelect: TreeSelect,
   upload: Upload,
 }
-// 需要从透传中排除、由 form-item/递归 消费的字段
-const FORM_ITEM_PROPS = ['field', 'label', 'help', 'extra', 'tooltip', 'required', 'rules']
-const OPERATE_PROPS = ['type', 'hidden', 'itemProps']
-const COMPONENT_PROPS = [...FORM_ITEM_PROPS, ...OPERATE_PROPS] // 合并FORM_ITEM_PROPS和OPERATE_PROPS
 
-const formInstance = useTemplateRef<FormInstance>('formRef')
+/* ---------------- 计算 & 工具 ---------------- */
+// hidden 支持：boolean | (() => boolean)
+const isHidden = (hidden?: boolean | (() => boolean)) =>
+  typeof hidden === 'function' ? hidden() : hidden
 
-function getFormItemProps(item: any) {
+const visibleItems = computed(() => props.formItems.filter((item) => !isHidden(item?.hidden)))
+
+const getFormItemProps = (item: any) => {
   const { itemProps = {}, ...rest } = item
-  return {
-    ...pick(rest, FORM_ITEM_PROPS),
-    ...itemProps,
-  }
+  return { ...pick(rest, FORM_ITEM_PROPS), ...itemProps }
 }
-
-function getFormItemSlots(item: any) {
-  const { itemSlots = {} } = item
-  return itemSlots
-}
-
-function getComponentProps(item: any) {
-  return omit(item, COMPONENT_PROPS)
-}
-
-function getComponent(item: any) {
+const getComponentProps = (item: any) => omit(item, COMPONENT_PROPS)
+const getComponent = (item: any) => {
   const { type = 'input' } = item
   return typeof type === 'string' ? componentMap[type] || Input : type
 }
 
-// 整个 FormItem 通过 render function 构建：
-// 默认插槽渲染输入组件，与 itemSlots 中用户自定义的插槽（label/help 等）合并
-function renderFormItem(item: any) {
-  const slots = {
-    default: () =>
-      h(getComponent(item), {
-        ...getComponentProps(item),
-        modelValue: model.value[item.field],
-        'onUpdate:modelValue': (value: any) => {
-          model.value[item.field] = value
-        },
-      }),
-    ...getFormItemSlots(item),
+/* ---------------- 渲染单个表单项 ---------------- */
+const renderItem = (item: any, index: number) => {
+  const Comp = getComponent(item)
+  const itemProps = getFormItemProps(item)
+  const compProps = getComponentProps(item)
+
+  // 动态组件插槽：content(默认) + slots(具名)
+  const compSlots: Record<string, any> = {}
+  if (item.content !== undefined) {
+    compSlots.default = typeof item.content === 'function' ? item.content : () => item.content
   }
-  return h(FormItem, getFormItemProps(item), slots)
+  if (item.slots) Object.assign(compSlots, item.slots)
+
+  // ✅ 用展开符透传 placeholder / options / onChange 等所有自定义 props
+  const renderComp = item.field ? (
+    <Comp {...compProps} v-model={[model.value[item.field], 'modelValue']} v-slots={compSlots} />
+  ) : (
+    <Comp {...compProps} v-slots={compSlots} />
+  )
+
+  return (
+    <FormItem
+      key={item.field ?? index}
+      {...itemProps}
+      v-slots={{ ...item.itemSlots, default: () => renderComp }}
+    />
+  )
 }
-// 懒代理暴露表单实例方法：setup 阶段 formInstance 尚未挂载，直接展开会是空对象
-defineExpose(
-  new Proxy({} as FormInstance, {
-    get(_target, key) {
-      return formInstance.value?.[key as keyof FormInstance]
-    },
-  }),
+
+/* ---------------- 根渲染 ---------------- */
+const render = () => (
+  <Form {...props.formProps} model={model.value} rules={props.formRules}>
+    {visibleItems.value.map((item, index) => renderItem(item, index))}
+  </Form>
 )
-defineOptions({ name: 'FormBuilder', inheritAttrs: false }) // 关闭自动继承，改为手动精准分发
 </script>
 
 <template>
-  <a-form ref="formRef" v-bind="props.formProps">
-    <component
-      v-for="item in props.formItems"
-      :key="item.field"
-      :is="renderFormItem(item)"
-      v-show="!item.hidden"
-    />
-  </a-form>
+  <component :is="render" />
 </template>
