@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import FormBuilder from '@/components/FormBuilder.vue'
 import { h, reactive } from 'vue'
-import { Spin, Rate, Link } from '@arco-design/web-vue'
+import { Spin, Rate, Link, Tag, Divider } from '@arco-design/web-vue'
 
 const formModel = reactive<Record<string, unknown>>({ sex: 1 })
 const formRules = { name: [{ required: true, message: '请输入姓名' }] }
 const formItems = [
+  {
+    // 自定义渲染RenderFunction
+    render: () => h(Divider, { orientation: 'left' }, () => '工作信息'),
+  },
   // 普通input表单项
   {
     label: '编号',
@@ -14,9 +18,9 @@ const formItems = [
     onChange() {}, // 事件透传给动态表单组件<a-input>
     // 定义<a-form-item>组件的插槽函数，透传给<a-form-item>组件
     itemSlots: {
-      label: () => h(Link, {}, '标签'),
+      label: () => h(Link, {}, () => '标签'),
       help: () => h(Rate),
-      extra: () => h('span', {}, '额外内容'),
+      extra: () => h(Spin),
     },
     itemProps: {
       // 透传给<a-form-item>组件的Props
@@ -26,8 +30,7 @@ const formItems = [
   },
   {
     label: '自定义组件',
-    type: Spin,
-    field: 'custom',
+    field: 'name',
     placeholder: '透传给自定义组件的Props',
   },
   { label: '可隐藏的', field: 'hide', hidden: true, placeholder: '可隐藏的表单项' },
@@ -46,8 +49,8 @@ const formItems = [
     label: '启用状态',
     type: 'checkbox',
     field: 'enabled',
-    content: '启用服务12', // 透传给<a-checkbox>组件的默认插槽
-    // content: () => h('span', {}, '启用服务'), // 透传给<a-checkbox>组件的默认插槽(另一种写法)
+    // defaultSlot: '启用服务12', // 透传给<a-checkbox>组件的默认插槽
+    defaultSlot: () => h(Tag, {}, () => '启用服务'), // 透传给<a-checkbox>组件的默认插槽(另一种写法)
   },
   {
     label: '地址',
@@ -55,9 +58,9 @@ const formItems = [
     placeholder: '请输入地址',
     error: true, // 透传给<a-input>组件的disabled属性
     slots: {
-      append: () => h('span', {}, '导入'), // 透传给<a-input>组件的#append插槽
-      prepend: () => h('span', {}, '前置'), // 透传给<a-input>组件的#prepend插槽
-      suffix: '后缀元素',
+      /*    append: () => h('span', {}, '导入'), // 透传给<a-input>组件的#append插槽
+      prepend: () => h('span', {}, '前置'), // 透传给<a-input>组件的#prepend插槽 */
+      // suffix: '后缀元素',
     },
   },
 ]

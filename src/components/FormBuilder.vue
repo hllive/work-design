@@ -57,9 +57,8 @@ const FORM_ITEM_PROPS = [
   'validateTrigger',
   'hideLabel',
 ]
-const OPERATE_PROPS = ['type', 'hidden', 'itemProps']
 // 不透传给动态组件的字段（插槽相关字段也排除）
-const COMPONENT_PROPS = [...FORM_ITEM_PROPS, ...OPERATE_PROPS, 'itemSlots', 'content', 'slots']
+const EXCLUDE_PROPS = ['type', 'hidden', 'itemProps', 'itemSlots', 'defaultSlot', 'slots']
 
 const componentMap: Record<string, any> = {
   autoComplete: AutoComplete,
@@ -95,7 +94,7 @@ const getFormItemProps = (item: any) => {
   const { itemProps = {}, ...rest } = item
   return { ...pick(rest, FORM_ITEM_PROPS), ...itemProps }
 }
-const getComponentProps = (item: any) => omit(item, COMPONENT_PROPS)
+const getComponentProps = (item: any) => omit(item, [...FORM_ITEM_PROPS, ...EXCLUDE_PROPS])
 const getComponent = (item: any) => {
   const { type = 'input' } = item
   return typeof type === 'string' ? componentMap[type] || Input : type
@@ -107,10 +106,11 @@ const renderItem = (item: any, index: number) => {
   const itemProps = getFormItemProps(item)
   const compProps = getComponentProps(item)
 
-  // 动态组件插槽：content(默认) + slots(具名)
+  // 动态组件插槽：defaultSlot(默认) + slots(具名)
   const compSlots: Record<string, any> = {}
-  if (item.content !== undefined) {
-    compSlots.default = typeof item.content === 'function' ? item.content : () => item.content
+  if (item.defaultSlot !== undefined) {
+    compSlots.default =
+      typeof item.defaultSlot === 'function' ? item.defaultSlot : () => item.defaultSlot
   }
   if (item.slots) Object.assign(compSlots, item.slots)
 
