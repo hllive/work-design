@@ -1,11 +1,56 @@
 <script setup lang="ts">
 import FormBuilder from '@/components/FormBuilder.vue'
-import { h, reactive } from 'vue'
-import { Spin, Rate, Link, Tag, Divider } from '@arco-design/web-vue'
+import { h, reactive, render } from 'vue'
+import { Spin, Rate, Link, Divider } from '@arco-design/web-vue'
 
 const formModel = reactive<Record<string, unknown>>({ sex: 1 })
 const formRules = { name: [{ required: true, message: '请输入姓名' }] }
 const formItems = [
+  {
+    label: '姓名',
+    field: 'name',
+    placeholder: '请输入姓名',
+    itemProps: {
+      contentClass: 'land-space',
+    },
+    children: [
+      {
+        field: 'name1',
+        placeholder: '请输入姓名1',
+        hideLabel: true,
+        itemProps: { noStyle: false, style: { marginBottom: 0 } },
+      },
+      { render: () => h('div', { class: 'dfs' }, '自定义项') },
+      /* {
+        field: 'reduceLimit',
+        type: 'inputNumber',
+        hideLabel: true,
+        itemProps: { noStyle: true },
+      }, */
+    ],
+  },
+  {
+    label: '库存预警',
+    field: 'stockWarncheck',
+    validateTrigger: 'blur',
+    type: 'checkbox',
+    defaultSlot: '剩余',
+    class: 'dfs',
+    itemProps: {
+      contentClass: 'land-space',
+    },
+    children: [
+      {
+        field: 'stockWarn',
+        type: 'inputNumber',
+        disabled: (form: any) => !form.stockWarncheck,
+        noStyle: true,
+        placeholder: '库存预警值',
+        style: { width: '120px' },
+      },
+      { render: () => h('div', { class: 'dfs' }, () => '时，发送预警通知') },
+    ],
+  },
   {
     // 自定义渲染RenderFunction
     render: () => h(Divider, { orientation: 'left' }, () => '工作信息'),
@@ -49,8 +94,8 @@ const formItems = [
     label: '启用状态',
     type: 'checkbox',
     field: 'enabled',
-    // defaultSlot: '启用服务12', // 透传给<a-checkbox>组件的默认插槽
-    defaultSlot: () => h(Tag, {}, () => '启用服务'), // 透传给<a-checkbox>组件的默认插槽(另一种写法)
+    defaultSlot: '启用服务12', // 透传给<a-checkbox>组件的默认插槽
+    // defaultSlot: () => h(Tag, {}, () => '启用服务'), // 透传给<a-checkbox>组件的默认插槽(另一种写法)
   },
   {
     label: '地址',
@@ -94,3 +139,11 @@ const formProps = {
   </main>
   <div class="result">{{ JSON.stringify(formModel) }}</div>
 </template>
+<style>
+.land-space {
+  gap: 8px;
+}
+.dfs {
+  flex-shrink: 0;
+}
+</style>

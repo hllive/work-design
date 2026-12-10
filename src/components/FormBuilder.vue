@@ -56,9 +56,18 @@ const FORM_ITEM_PROPS = [
   'rules',
   'validateTrigger',
   'hideLabel',
+  'noStyle',
 ]
 // 不透传给动态组件的字段（插槽相关字段也排除）
-const EXCLUDE_PROPS = ['type', 'hidden', 'itemProps', 'itemSlots', 'defaultSlot', 'slots']
+const EXCLUDE_PROPS = [
+  'type',
+  'hidden',
+  'itemProps',
+  'itemSlots',
+  'defaultSlot',
+  'slots',
+  'children',
+]
 
 const componentMap: Record<string, any> = {
   autoComplete: AutoComplete,
@@ -95,6 +104,16 @@ const getFormItemProps = (item: any) => {
   return { ...pick(rest, FORM_ITEM_PROPS), ...itemProps }
 }
 const getComponentProps = (item: any) => omit(item, [...FORM_ITEM_PROPS, ...EXCLUDE_PROPS])
+// 组件 props 支持取值函数：disabled: () => boolean；onXxx 事件回调原样透传，不调用
+const resolveCompProps = (compProps: Record<string, any>, form: Record<string, any>) => {
+  for (const key in compProps) {
+    const value = compProps[key]
+    if (typeof value === 'function' && !key.startsWith('on')) {
+      compProps[key] = value(form)
+    }
+  }
+  return compProps
+}
 const getComponent = (item: any) => {
   const { type = 'input' } = item
   return typeof type === 'string' ? componentMap[type] || Input : type
@@ -109,7 +128,7 @@ const renderItem = (item: any, index: number) => {
 
   const Comp = getComponent(item)
   const itemProps = getFormItemProps(item)
-  const compProps = getComponentProps(item)
+  const compProps = resolveCompProps(getComponentProps(item), model.value)
 
   // 动态组件插槽：defaultSlot(默认) + slots(具名)
   const compSlots: Record<string, any> = {}
@@ -126,11 +145,19 @@ const renderItem = (item: any, index: number) => {
     <Comp {...compProps} v-slots={compSlots} />
   )
 
+  // children：动态组件渲染之后，再次渲染嵌套的 FormItem（支持递归）
+  const renderChildren = (item.children || [])
+    .filter((child: any) => !isHidden(child?.hidden))
+    .map((child: any, childIndex: number) => renderItem(child, childIndex))
+
   return (
     <FormItem
       key={item.field ?? index}
       {...itemProps}
-      v-slots={{ ...item.itemSlots, default: () => renderComp }}
+      v-slots={{
+        ...item.itemSlots,
+        default: () => (renderChildren.length ? [renderComp, ...renderChildren] : renderComp),
+      }}
     />
   )
 }
