@@ -99,15 +99,11 @@ const renderItem = (item: any, index: number) => {
   }
   if (item.slots) Object.assign(compSlots, item.slots)
 
-  // 有 field 则双向绑定；无 field（纯展示）则不绑定
+  // ✅ 用展开符透传 placeholder / options / onChange 等所有自定义 props
   const renderComp = item.field ? (
-    <Comp
-      v-bind={compProps}
-      v-model={[model.value[item.field], 'modelValue']}
-      v-slots={compSlots}
-    />
+    <Comp {...compProps} v-model={[model.value[item.field], 'modelValue']} v-slots={compSlots} />
   ) : (
-    <Comp v-bind={compProps} v-slots={compSlots} />
+    <Comp {...compProps} v-slots={compSlots} />
   )
 
   return (

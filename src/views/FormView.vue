@@ -1,82 +1,65 @@
 <script setup lang="ts">
-import FormBuilder from '@/components/FormBuilder.vue'
-import { h, reactive } from 'vue'
+import FormBuilder from '@/components/FormBuilder2.vue'
+import { computed, h, reactive } from 'vue'
+import { Spin, Rate, Link } from '@arco-design/web-vue'
 
-const formModel = reactive<any>({})
+const formModel = reactive<any>({ sex: 1 })
 const formRules = { name: [{ required: true, message: '请输入姓名' }] }
-const formItems: any = [
-  // 普通表单项
+const formItems = [
+  // 普通input表单项
   {
     label: '编号',
     field: 'code',
     placeholder: '请输入编号',
-    onChange(value: string) {
-      console.log(value)
-    },
+    onChange() {}, // 事件透传给动态表单组件<a-input>
+    // 定义<a-form-item>组件的插槽函数，透传给<a-form-item>组件
     itemSlots: {
-      help: () => h('span', {}, '编号帮助信息'),
-      extra: () => h('span', {}, '编号额外内容'),
+      label: () => h(Link, {}, '标签'),
+      help: () => h(Rate),
+      extra: () => h('span', {}, '额外内容'),
     },
-  }, // placeholder属性和onChange事件透传给动态表单组件<a-input>
+  },
   {
     label: '自定义组件',
-    type: () => h('div', null, '自定义表达组件'),
-    field: 'cost',
-    placeholder: '自定义组件能接受',
-  }, // placeholder会透传给函数组件props
-  { label: '可隐藏的', hidden: true },
+    type: Spin,
+    field: 'custom',
+    placeholder: '透传给自定义组件的Props',
+  },
+  { label: '可隐藏的', field: 'hide', hidden: false, placeholder: '可隐藏的表单项' },
   {
     label: '性别',
     type: 'select',
     field: 'sex',
     placeholder: '请选择性别',
     options: [
-      { label: '男', value: 'male' },
-      { label: '女', value: 'female' },
+      { label: '男', value: 1 },
+      { label: '女', value: 0 },
     ],
   },
   {
-    label: '姓名',
-    field: 'name',
-    placeholder: '请输入姓名',
-    help: '姓名帮助信息', // <form-item> Props
-    extra: '姓名额外内容' // <form-item> Props
+    label: '启用状态',
+    type: 'checkbox',
+    field: 'enabled',
+    content: '启用服务12', // 透传给<a-checkbox>组件的默认插槽
+    // content: () => h('span', {}, '启用服务'), // 透传给<a-checkbox>组件的默认插槽(另一种写法)
   },
-  // help和extra的表单项属性+插槽
   {
+    label: '地址',
     field: 'address',
     placeholder: '请输入地址',
-    tooltip: '请输入家庭地址',
-    // form-item插槽函数形式
-    // label: () => h('span', {}, '地址'),
-    // help: () => h('span', {}, '帮助信息'),
-    // extra: () => h('span', {}, '显示额外内容')
-  },
-  {
-    label: '手机号码',
-    field: 'phone',
-    placeholder: '请输入手机号码',
-    // 如对象中包含extra字段(对象)，在form-item的#extra插槽中递归渲染form-item
-    // extra: { label: '区号', field: 'areaCode', placeholder: '请输入区号' }
-  },
-  {
-    label: '银行卡号',
-    field: 'bankCard',
-    placeholder: '请输入银行卡号',
-    // 如对象中包含extra字段(数组)，在form-item的#extra插槽中递归渲染form-item
-    // extra: [
-    //   { label: '开发银行', field: 'bank', placeholder: '请输入开发银行' },
-    //   { label: '银行地址', field: 'bankAddress', placeholder: '请输入银行地址' }
-    // ]
+    error: true, // 透传给<a-input>组件的disabled属性
+    slots: {
+      append: () => h('span', {}, '导入'), // 透传给<a-input>组件的#append插槽
+      prepend: () => h('span', {}, '前置'), // 透传给<a-input>组件的#prepend插槽
+      suffix: '后缀元素',
+    },
   },
 ]
-const formProps: any = {
+const formProps = {
   style: { width: '500px' },
-  model: formModel,
-  rules: formRules,
   autoLabelWidth: true,
   scrollToFirstError: true,
-  onSubmit(data: any, ev: any) {
+  onSubmit(data: unknown, ev: unknown) {
     console.log(data, ev)
   },
 }
@@ -90,9 +73,15 @@ const formProps: any = {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      min-height: 80vh;
     "
   >
-    <FormBuilder v-model="formModel" :form-props="formProps" :form-items="formItems"></FormBuilder>
+    <FormBuilder
+      v-model="formModel"
+      :form-props="formProps"
+      :form-rules="formRules"
+      :form-items="formItems"
+    ></FormBuilder>
   </main>
+  <div class="result">{{ JSON.stringify(formModel) }}</div>
 </template>
