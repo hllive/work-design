@@ -102,6 +102,11 @@ const getComponent = (item: any) => {
 
 /* ---------------- 渲染单个表单项 ---------------- */
 const renderItem = (item: any, index: number) => {
+  // 自定义渲染：配置了 render 则直接返回，不走 FormItem 包装
+  if (typeof item.render === 'function') {
+    return item.render({ item, index, model: model.value })
+  }
+
   const Comp = getComponent(item)
   const itemProps = getFormItemProps(item)
   const compProps = getComponentProps(item)
