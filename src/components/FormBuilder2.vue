@@ -45,7 +45,18 @@ const props = withDefaults(
 )
 
 /* ---------------- 常量 ---------------- */
-const FORM_ITEM_PROPS = ['field', 'label', 'help', 'extra', 'tooltip', 'required', 'rules']
+// <form-item>的Props
+const FORM_ITEM_PROPS = [
+  'field',
+  'label',
+  'tooltip',
+  'help',
+  'extra',
+  'required',
+  'rules',
+  'validateTrigger',
+  'hideLabel',
+]
 const OPERATE_PROPS = ['type', 'hidden', 'itemProps']
 // 不透传给动态组件的字段（插槽相关字段也排除）
 const COMPONENT_PROPS = [...FORM_ITEM_PROPS, ...OPERATE_PROPS, 'itemSlots', 'content', 'slots']
@@ -74,7 +85,11 @@ const componentMap: Record<string, any> = {
 }
 
 /* ---------------- 计算 & 工具 ---------------- */
-const visibleItems = computed(() => props.formItems.filter((item) => !item.hidden))
+// hidden 支持：boolean | (() => boolean)
+const isHidden = (hidden?: boolean | (() => boolean)) =>
+  typeof hidden === 'function' ? hidden() : hidden
+
+const visibleItems = computed(() => props.formItems.filter((item) => !isHidden(item?.hidden)))
 
 const getFormItemProps = (item: any) => {
   const { itemProps = {}, ...rest } = item

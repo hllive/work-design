@@ -18,6 +18,11 @@ const formItems = [
       help: () => h(Rate),
       extra: () => h('span', {}, '额外内容'),
     },
+    itemProps: {
+      // 透传给<a-form-item>组件的Props
+      validateStatus: 'warning',
+      feedback: true,
+    },
   },
   {
     label: '自定义组件',
@@ -25,7 +30,7 @@ const formItems = [
     field: 'custom',
     placeholder: '透传给自定义组件的Props',
   },
-  { label: '可隐藏的', field: 'hide', hidden: false, placeholder: '可隐藏的表单项' },
+  { label: '可隐藏的', field: 'hide', hidden: true, placeholder: '可隐藏的表单项' },
   {
     label: '性别',
     type: 'select',
@@ -36,6 +41,7 @@ const formItems = [
       { label: '女', value: 0 },
     ],
   },
+  { label: '证件号', field: 'idCard', hidden: () => formModel.sex === 0 },
   {
     label: '启用状态',
     type: 'checkbox',
